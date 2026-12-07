@@ -1,4 +1,4 @@
-﻿apiVersion: networking.k8s.io/v1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: app-ingress
@@ -6,7 +6,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: marcelino.local
+    - host: marcelino.com.br
       http:
         paths:
           - path: /api
@@ -16,6 +16,13 @@ spec:
                 name: backend-service
                 port:
                   number: 5000
+          - path: /camilo
+            pathType: Prefix
+            backend:
+              service:
+                name: camilo-service
+                port:
+                  number: 80
           - path: /
             pathType: Prefix
             backend:
