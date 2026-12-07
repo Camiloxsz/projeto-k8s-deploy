@@ -1,71 +1,70 @@
-# Deploy de Aplicação Fullstack em Kubernetes (Kind)
+# Deploy de Aplicação em Kubernetes (Kind)
 
-Projeto prático desenvolvido para a disciplina de Orquestração de Containers / Kubernetes (**IFPB**), focado no deploy de uma aplicação fullstack (**React + Flask + PostgreSQL**) em um cluster Kubernetes local (**Kind**) com alta disponibilidade, namespaces isolados, ConfigMaps, Secrets, volumes persistentes e NGINX Ingress Controller.
+## 1. Integrantes da Equipe
+- **Marcelino Marcelo do Nascimento Camilo** (GitHub: `Camiloxsz` | Docker Hub: `camiloxsz`)
 
----
+## 2. Objetivo do Projeto
+Deploy automatizado de uma aplicação web de 3 camadas (React, Flask e PostgreSQL) em cluster local **Kind**, utilizando namespaces distintos (`app-ns` e `db-ns`), alta disponibilidade (2 réplicas), `ConfigMap`/`Secret`, persistência via `StatefulSet`/`PVC`, roteamento unificado via NGINX Ingress (`http://marcelino.local`) e sondas de saúde.
 
-## Integrantes
-- **Marcelino Marcelo do Nascimento Camilo** — Docker Hub: `camiloxsz` | GitHub: `Camiloxsz`
+## 3. Arquitetura da Solução
+* **Namespace `db-ns`:** Inclui `postgres-pvc` (1Gi), `postgres-secret`, `StatefulSet` (`postgres:15-alpine`) e `postgres-service` (ClusterIP na porta 5432).
+* **Namespace `app-ns`:** Inclui `backend-config`, `backend-secret`, `backend-deployment` (2 réplicas com imagem `camiloxsz/projeto01-backend:latest`), `backend-service` (5000), `frontend-deployment` (2 réplicas com imagem `camiloxsz/projeto01-frontend:latest`), `frontend-service` (80) e `app-ingress` direcionando tráfego de `http://marcelino.local` para os serviços internos.
 
----
-
-## Visão Geral e Arquitetura
-A aplicação adota uma arquitetura de três camadas (*3-tier*) distribuída em namespaces (`app-ns` e `db-ns`):
-- **Frontend (React/Vite):** 2 réplicas gerenciadas por um `Deployment` e expostas via `ClusterIP`.
-- **Backend (Flask/Gunicorn):** 2 réplicas gerenciadas por um `Deployment`, conectando-se ao banco via `ConfigMap` e `Secrets`.
-- **Banco de Dados (PostgreSQL 15):** Executado via `StatefulSet` com `PersistentVolumeClaim` (1Gi) e credenciais protegidas por `Secret`.
-- **Ingress:** O `NGINX Ingress Controller` roteia o tráfego do domínio local `marcelino.local` para o Frontend (`/`) e Backend (`/api`).
-
-*(Para visualizar o diagrama completo da arquitetura e a árvore detalhada de diretórios do projeto, consulte o repositório original no GitHub).*
-
----
-
-## Imagens Docker Publicadas
-- **Frontend:** `camiloxsz/projeto01-frontend:latest`
-- **Backend:** `camiloxsz/projeto01-backend:latest`
-
----
-
-## Pré-requisitos
-- Docker
-- kubectl
-- Kind (*Kubernetes in Docker*)
-
----
-
-## Passo a Passo para Execução
-
-### 1. Clonar o Repositório
-```bash
-git clone https://github.com
-projeto-k8s-deploy
+### Estrutura do Repositório
+```plaintext
+projeto-k8s-deploy/
+├── README.md
+├── kind-config.yaml
+├── frontend/deployment.yaml
+├── backend/
+│   ├── deployment.yaml
+│   ├── configmap.yaml
+│   └── secret.yaml
+├── database/
+│   ├── statefulset.yaml
+│   ├── pvc.yaml
+│   └── secret.yaml
+├── ingress/ingress.yaml
+└── namespace.yaml
 ```
 
-### 2. Criar o Cluster Kind e Ingress Controller
-```bash
-kind create cluster --config kind-config.yaml --name projeto-k8s
-kubectl apply -f https://githubusercontent.com
-kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
-```
+## 4. Imagens Públicas no Docker Hub
+* **Frontend:** `camiloxsz/projeto01-frontend:latest`
+* **Backend:** `camiloxsz/projeto01-backend:latest`
 
-### 3. Aplicar os Manifestos Kubernetes
-```bash
-kubectl apply -f namespace.yaml
-kubectl apply -f database/
-kubectl apply -f backend/
-kubectl apply -f frontend/
-kubectl apply -f ingress/
-```
+## 5. Passo a Passo para Execução
+* **Pré-requisitos:** Docker, Kind, kubectl, Git e porta 80 livre.
+* **Passo 1:** Clonar o repositório:
+  ```bash
+  git clone https://github.com
+  cd projeto-k8s-deploy
+  ```
+* **Passo 2:** Configurar `hosts` (`127.0.0.1 marcelino.local`) via PowerShell (Admin) ou `/etc/hosts` no Linux/macOS.
+* **Passo 3:** Criar cluster Kind com suporte a portas 80/443:
+  ```bash
+  kind create cluster --name projeto-k8s --config kind-config.yaml
+  ```
+* **Passo 4:** Instalar o NGINX IngressController:
+  ```bash
+  kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+  kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=180s
+  ```
+* **Passo 5:** Aplicar manifestos:
+  ```bash
+  kubectl apply -f namespace.yaml
+  kubectl apply -f database/
+  kubectl apply -f backend/
+  kubectl apply -f frontend/
+  kubectl apply -f ingress/
+  ```
+* **Passo 6:** Verificar recursos com `kubectl get pods -n db-ns`, `kubectl get pods -n app-ns` e `kubectl get all,pvc,ingress -A`.
 
-### 4. Configurar Resolução de Nome Local
-Adicione a linha abaixo ao arquivo de hosts (`C:\Windows\System32\drivers\etc\hosts` no Windows ou `/etc/hosts` no Linux/macOS):
-```text
-127.0.0.1 marcelino.local
-```
+## 6. Endereço de Acesso Esperado
+* **Frontend:** `http://marcelino.local`
+* **Backend (Health):** `http://marcelino.local`
+* **Backend (Mensagens):** `http://marcelino.local`
 
----
-
-## Endereços de Acesso
-- **Frontend:** `http://marcelino.local`
-- **Health Check do Backend:** `http://marcelino.local`
-- **API de Mensagens:** `http://marcelino.local`
+## 7. Testes de Validação Recomendados
+* **7.1. Persistência:** Excluir o pod `postgres-0` em `db-ns` e validar a retenção de dados no PVC.
+* **7.2. Alta Disponibilidade:** Deletar réplicas do backend/frontend e observar a recriação pelo ReplicaSet.
+* **7.3. Probes (Readiness/Liveness):** Simular falha removendo o `index.html` do container frontend e acompanhar a auto-recuperação pelo Kubernetes.
