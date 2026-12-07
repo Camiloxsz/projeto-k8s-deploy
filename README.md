@@ -44,7 +44,7 @@ projeto-k8s-deploy/
 * **Pré-requisitos:** Docker, Kind, kubectl, Git e porta 80 livre.
 * **Passo 1:** Clonar o repositório:
   ```bash
-  git clone https://github.com
+  git clone https://github.com/Camiloxsz/projeto-k8s-deploy.git
   cd projeto-k8s-deploy
   ```
 * **Passo 2:** Configurar hosts (`127.0.0.1 marcelino.com.br`) via PowerShell (Admin) ou `/etc/hosts` no Linux/macOS.
