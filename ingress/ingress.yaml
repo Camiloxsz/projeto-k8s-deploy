@@ -16,13 +16,6 @@ spec:
                 name: backend-service
                 port:
                   number: 5000
-          - path: /camilo
-            pathType: Prefix
-            backend:
-              service:
-                name: camilo-service
-                port:
-                  number: 80
           - path: /
             pathType: Prefix
             backend:
